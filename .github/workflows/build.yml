@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+env:
+  # Shown on the downloads (Name-Windows-VST3_0.1.12.zip) and inside the plugin. The last number goes up by itself; change 0.1 for a big release.
+  PLUGIN_VERSION: "0.1.${{ github.run_number }}"
+
 jobs:
   linux-test:
     runs-on: ubuntu-latest
@@ -20,7 +24,7 @@ jobs:
           g++ -std=c++17 -O2 -Wall -Wextra -Wshadow -Wfloat-equal -Wswitch-enum -Werror -o check tools/check.cpp && ./check
           g++ -std=c++17 -O2 -Wall -Wextra -Wshadow -Wfloat-equal -Wswitch-enum -Werror -o render tools/render.cpp
       - name: Configure
-        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DAARPY_BUILD_TESTS=ON
+        run: cmake -B build "-DPLUGIN_VERSION=${{ env.PLUGIN_VERSION }}" -G Ninja -DCMAKE_BUILD_TYPE=Release -DAARPY_BUILD_TESTS=ON
       - name: Build tests and VST3
         run: cmake --build build --target AARPYTests AARPY_VST3 -j4
       - name: Run headless tests
@@ -82,12 +86,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Configure
-        run: cmake -B build -A x64
+        run: cmake -B build "-DPLUGIN_VERSION=${{ env.PLUGIN_VERSION }}" -A x64
       - name: Build VST3
         run: cmake --build build --config Release --target AARPY_VST3 -- /m
       - uses: actions/upload-artifact@v4
         with:
-          name: AARPY-Windows-VST3
+          name: AARPY-Windows-VST3_${{ env.PLUGIN_VERSION }}
           path: build/AARPY_artefacts/Release/VST3/AARPY.vst3
       - name: pluginval (seeds 1, 42, 9001)
         shell: pwsh
@@ -107,7 +111,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Configure
-        run: cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+        run: cmake -B build "-DPLUGIN_VERSION=${{ env.PLUGIN_VERSION }}" -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
       - name: Build VST3 and AU
         run: cmake --build build --config Release --target AARPY_VST3 AARPY_AU -- -quiet
       - name: Ad-hoc sign
@@ -122,7 +126,7 @@ jobs:
           auval -strict -v aufx Arpy Kdmt
       - uses: actions/upload-artifact@v4
         with:
-          name: AARPY-macOS-VST3-AU
+          name: AARPY-macOS-VST3-AU_${{ env.PLUGIN_VERSION }}
           path: |
             build/AARPY_artefacts/Release/VST3/AARPY.vst3
             build/AARPY_artefacts/Release/AU/AARPY.component
